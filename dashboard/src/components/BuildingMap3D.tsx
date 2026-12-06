@@ -82,7 +82,7 @@ function WallSegment({
   );
 }
 
-function Walls({ walls, height }: { walls: Vec2[][]; height: number }) {
+export function Walls({ walls, height }: { walls: Vec2[][]; height: number }) {
   return (
     <>
       {walls.map((polyline, index) =>

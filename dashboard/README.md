@@ -54,3 +54,26 @@ Floor-plan images live in the private `maps` bucket and are fetched through the
 server's authenticated `/api/map/floors/{id}/image` route. The 3D view shows
 approved red zones, room/feature markers, live markers and the user's current
 position on the selected floor; only admins see the edit link.
+
+## OpenPlan3D floor plans
+
+Open `http://localhost:5173/floor-plan-demo` with Vite running to orbit the
+ground-floor trace, switch to a top view, or download the interchange JSON.
+The demo needs WebGL and runs without the API or a login. To try editing the
+same plan, open [OpenPlan3D](https://app.openplan3d.com/) and choose
+**Export → Import JSON**.
+
+To import into AccessAI, download **interchange JSON** from OpenPlan3D, select
+the matching story number in `/admin/map`, and use **Import OpenPlan3D walls**.
+Set the image origin to the location of OpenPlan3D's (0, 0) and confirm that
+the model's positive X and Z axes point right and down on the image. Calibrate
+the image scale and north, review the overlay, then save. The importer replaces
+the wall draft and cuts gaps for doors and open passages. AccessAI renders the
+walls with its configured height and thickness. Accessibility annotations can
+be maintained in the editor.
+
+For the supplied sample, upload `building_plan/Ground Floor.png` as floor 0.
+Use the image's top-left as the origin, north of 0°, and approximately
+0.02459 m/px. The trace uses the drawing's 24 m horizontal reference. The
+vertical dimension and scale bar differ from that reference, so verify
+clearances and dimensions on site before using the plan for navigation.

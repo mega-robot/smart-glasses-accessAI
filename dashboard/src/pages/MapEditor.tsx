@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import {
   saveFloorMap,
@@ -17,6 +17,7 @@ import {
   worldToImage,
 } from "../lib/mapMath";
 import { useFloorImage } from "../lib/useFloorImage";
+import { openPlanWalls } from "../lib/openPlanWalls";
 import type {
   MapFeature,
   MapFloor,
@@ -66,7 +67,7 @@ export function MapEditor() {
   const [version, setVersion] = useState(0);
   const [imageVersion, setImageVersion] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<"save" | "upload" | null>(null);
+  const [busy, setBusy] = useState<"save" | "upload" | "import" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const [tool, setTool] = useState<Tool>("origin");
@@ -128,6 +129,8 @@ export function MapEditor() {
   }, [floors, requested, selectedId]);
 
   const floor = floors.find((item) => item.id === selectedId) ?? null;
+  const importTarget = useRef({ id: floor?.id, north });
+  importTarget.current = { id: floor?.id, north };
   const { url: imageUrl, loading: imageLoading } = useFloorImage(
     token,
     floor?.id,
@@ -284,6 +287,27 @@ export function MapEditor() {
     setMessage(null);
   };
 
+  const importWalls = async (geometry: File) => {
+    if (!floor || busy) return;
+    setBusy("import");
+    setMessage(null);
+    try {
+      if (geometry.size > 5 * 1024 * 1024) throw new Error("Geometry exceeds 5 MB.");
+      const input: unknown = JSON.parse(await geometry.text());
+      if (importTarget.current.id !== floor.id || importTarget.current.north !== north) return;
+      const next = openPlanWalls(input, floor.floor_number, north);
+      setWalls(next);
+      setDraft([]);
+      setMessage(t("ui.dashboard.map_openplan_success", { count: next.length }));
+    } catch {
+      if (importTarget.current.id === floor.id && importTarget.current.north === north) {
+        setMessage(t("ui.dashboard.map_openplan_error"));
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const save = async () => {
     if (!token || !floor) return;
     setBusy("save");
@@ -408,6 +432,19 @@ export function MapEditor() {
           <button type="button" className="btn wide" disabled={!file || busy !== null} onClick={() => void upload()}>
             {busy === "upload" ? t("ui.dashboard.map_uploading") : t("ui.dashboard.map_upload")}
           </button>
+
+          {floor && (
+            <label className="field">
+              <span>{t("ui.dashboard.map_openplan_import")}</span>
+              <input type="file" accept=".json,application/json" disabled={busy !== null}
+                onChange={(event) => {
+                  const geometry = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (geometry) void importWalls(geometry);
+                }} />
+              <span className="map-hint">{t("ui.dashboard.map_openplan_hint")}</span>
+            </label>
+          )}
 
           <div className="map-tools">
             {TOOL_KEYS.map((item) => (

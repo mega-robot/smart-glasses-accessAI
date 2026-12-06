@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { lazy, Suspense } from "react";
 import { App } from "./App";
 import { unlockAudio } from "./lib/alarm";
 import "./index.css";
@@ -9,5 +10,11 @@ window.addEventListener("pointerdown", () => unlockAudio(), { once: true });
 
 const container = document.getElementById("root");
 if (container) {
-  createRoot(container).render(<App />);
+  const root = createRoot(container);
+  if (window.location.pathname === "/floor-plan-demo") {
+    const FloorPlanDemo = lazy(() => import("./demo/FloorPlanDemo"));
+    root.render(<Suspense fallback={<p>Loading floor plan…</p>}><FloorPlanDemo /></Suspense>);
+  } else {
+    root.render(<App />);
+  }
 }
